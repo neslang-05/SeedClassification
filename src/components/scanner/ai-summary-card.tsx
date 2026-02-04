@@ -12,17 +12,13 @@ interface AISummaryCardProps {
   isGuest?: boolean;
   images?: string[];
   onReset?: () => void;
-  onFileComplaint?: () => void;
-  onLogin?: () => void;
 }
 
 export function AISummaryCard({ 
   result, 
-  isGuest = false,
   images = [],
-  onReset, 
-  onFileComplaint,
-  onLogin
+  onReset,
+  isGuest = false,
 }: AISummaryCardProps) {
   const [showTechnical, setShowTechnical] = useState(false);
   
@@ -63,7 +59,6 @@ export function AISummaryCard({
   };
 
   const colors = statusColors[ui.status] || statusColors.bad;
-  const isNotSeedImage = ui.title && ui.title.toLowerCase().includes('not a seed');
 
   // Render action buttons based on status
   const renderActionButtons = (isMobile = false) => {
@@ -73,59 +68,14 @@ export function AISummaryCard({
 
     return (
       <div className={containerClass}>
-        {isNotSeedImage ? (
-          <>
-            {onReset && (
-              <Button
-                onClick={onReset}
-                className="w-full rounded-lg bg-white text-gray-800 hover:bg-gray-50 h-14 text-lg font-semibold shadow-lg"
-              >
-                <RefreshCcw className="h-5 w-5 mr-2" />
-                Scan Again
-              </Button>
-            )}
-          </>
-        ) : ui.status === 'good' ? (
-          <>
-            {onReset && (
-              <Button
-                onClick={onReset}
-                className="w-full rounded-lg bg-white text-emerald-800 hover:bg-emerald-50 h-14 text-lg font-semibold shadow-lg"
-              >
-                <RefreshCcw className="h-5 w-5 mr-2" />
-                Scan Another Batch
-              </Button>
-            )}
-            {onFileComplaint && (
-              <button
-                onClick={onFileComplaint}
-                className="w-full rounded-lg h-12 border-2 border-white text-white font-medium hover:bg-white/10 transition-colors"
-              >
-                Report an Issue Anyway
-              </button>
-            )}
-          </>
-        ) : (
-          <>
-            {onFileComplaint && (
-              <Button
-                onClick={onFileComplaint}
-                className="w-full rounded-lg bg-white text-red-700 hover:bg-red-50 h-14 text-lg font-semibold shadow-lg"
-              >
-                <AlertTriangle className="h-5 w-5 mr-2" />
-                File Complaint
-              </Button>
-            )}
-            {onReset && (
-              <button
-                onClick={onReset}
-                className="w-full rounded-lg h-12 border-2 border-white text-white font-medium hover:bg-white/10 transition-colors flex items-center justify-center"
-              >
-                <RefreshCcw className="h-5 w-5 mr-2" />
-                Scan Again
-              </button>
-            )}
-          </>
+        {onReset && (
+          <Button
+            onClick={onReset}
+            className="w-full rounded-lg bg-white text-gray-800 hover:bg-gray-50 h-14 text-lg font-semibold shadow-lg"
+          >
+            <RefreshCcw className="h-5 w-5 mr-2" />
+            Scan Again
+          </Button>
         )}
       </div>
     );
@@ -185,8 +135,8 @@ export function AISummaryCard({
                 <strong>What to do:</strong> {ui.action}
               </div>
 
-              {/* Technical Details Section (Logged-in users only) */}
-              {!isGuest && technical.predictions.length > 0 && (
+              {/* Technical Details Section */}
+              {technical.predictions.length > 0 && (
                 <div className="border-t pt-6">
                   <button
                     onClick={() => setShowTechnical(!showTechnical)}

@@ -52,9 +52,9 @@ describe('Azure Custom Vision Integration', () => {
       expect(result.topPrediction.confidence).toBeGreaterThan(0);
       expect(result.predictions.length).toBeGreaterThan(0);
       
-      // If genuine seed, expect high confidence
+      // If genuine seed, expect high confidence (0..1 fraction)
       if (result.isAuthentic) {
-        expect(result.topPrediction.confidence).toBeGreaterThan(70);
+        expect(result.topPrediction.confidence).toBeGreaterThan(0.7);
       }
     }, 10000); // 10 second timeout for API call
 

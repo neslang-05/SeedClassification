@@ -30,6 +30,32 @@ export class CustomVisionService {
     this.iterationName = process.env.AZURE_CUSTOM_VISION_ITERATION_NAME || '';
   }
 
+  // Helper: execute API call with timeout and simple retry/backoff
+  private async executeWithTimeout<T>(fn: () => Promise<T>): Promise<T> {
+    const timeoutMs = Number(process.env.AZURE_VISION_TIMEOUT_MS) || 5000;
+    const retries = Number(process.env.AZURE_VISION_RETRIES) || 1;
+
+    const attempt = async () => {
+      return await Promise.race([
+        fn(),
+        new Promise<T>((_, reject) => setTimeout(() => reject(new Error('Azure Custom Vision request timed out')), timeoutMs))
+      ]);
+    };
+
+    let lastErr: any = null;
+    for (let i = 0; i <= retries; i++) {
+      try {
+        return await attempt();
+      } catch (err) {
+        lastErr = err;
+        // small backoff before retry
+        if (i < retries) await new Promise(res => setTimeout(res, 200 * (i + 1)));
+      }
+    }
+
+    throw lastErr;
+  }
+
   private getClient(): PredictionAPIClient {
     if (!this.client) {
       if (!this.predictionKey || !this.endpoint) {
@@ -51,11 +77,11 @@ export class CustomVisionService {
   async classifyImage(imageBuffer: Buffer): Promise<VisionClassificationResult> {
     try {
       const client = this.getClient();
-      const result = await client.classifyImage(
+      const result = await this.executeWithTimeout(() => client.classifyImage(
         this.projectId,
         this.iterationName,
         imageBuffer
-      );
+      ));
 
       if (!result.predictions || result.predictions.length === 0) {
         throw new Error('No predictions returned from Azure Custom Vision');
@@ -79,7 +105,8 @@ export class CustomVisionService {
         predictions,
         topPrediction: {
           tag: topPrediction.tagName,
-          confidence: topPrediction.probability * 100
+          // Keep confidence as a fraction (0..1). UI multiplies by 100 for display.
+          confidence: topPrediction.probability
         },
         isAuthentic,
         seedVariety: this.extractSeedVariety(topPrediction.tagName)
@@ -96,11 +123,11 @@ export class CustomVisionService {
   async classifyImageUrl(imageUrl: string): Promise<VisionClassificationResult> {
     try {
       const client = this.getClient();
-      const result = await client.classifyImageUrl(
+      const result = await this.executeWithTimeout(() => client.classifyImageUrl(
         this.projectId,
         this.iterationName,
         { url: imageUrl }
-      );
+      ));
 
       if (!result.predictions || result.predictions.length === 0) {
         throw new Error('No predictions returned from Azure Custom Vision');
@@ -120,7 +147,8 @@ export class CustomVisionService {
         predictions,
         topPrediction: {
           tag: topPrediction.tagName,
-          confidence: topPrediction.probability * 100
+          // Keep confidence as a fraction (0..1). UI multiplies by 100 for display.
+          confidence: topPrediction.probability
         },
         isAuthentic,
         seedVariety: this.extractSeedVariety(topPrediction.tagName)

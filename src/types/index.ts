@@ -1,34 +1,8 @@
-// User types
-export type UserRole = 'farmer' | 'officer';
-
-export interface User {
-  id: string;
-  email: string;
-  role: UserRole;
-  district: string;
-  full_name?: string;
-  created_at: string;
-}
-
 // Verification types
 export type VerificationStatus = 'genuine' | 'suspicious' | 'fake';
 
-export interface Product {
-  id: string;
-  user_id: string;
-  image_url: string;
-  brand_name: string;
-  detected_text: string;
-  verification_status: VerificationStatus;
-  confidence: number;
-  crop_type: string;
-  district: string;
-  created_at: string;
-}
-
 export interface VerificationResult {
   id: string;
-  product_id: string;
   status: VerificationStatus;
   confidence: number;
   detected_text: string;

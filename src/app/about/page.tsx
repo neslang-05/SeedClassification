@@ -18,14 +18,9 @@ export default function AboutPage() {
             </Link>
             <div className="flex items-center gap-4">
               <GoogleTranslate />
-              <Link href="/login">
-                <Button variant="ghost" className="rounded-none">
-                  Sign In
-                </Button>
-              </Link>
-              <Link href="/register">
-                <Button className="rounded-none bg-emerald-800 hover:bg-emerald-900">
-                  Get Started
+              <Link href="/">
+                <Button variant="outline" className="rounded-none border-emerald-800 text-emerald-800">
+                  Try Scanner
                 </Button>
               </Link>
             </div>
@@ -53,15 +48,6 @@ export default function AboutPage() {
                 >
                   Start Scanning
                   <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
-              </Link>
-              <Link href="/login">
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="rounded-none border-2 border-emerald-800 text-emerald-800 hover:bg-emerald-50 px-8"
-                >
-                  Sign In to Dashboard
                 </Button>
               </Link>
             </div>
@@ -143,67 +129,59 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* User Roles Section */}
+      {/* Key Benefits Section */}
       <section className="py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
-            <h2 className="text-3xl font-bold text-neutral-900">For Everyone</h2>
+            <h2 className="text-3xl font-bold text-neutral-900">Key Benefits</h2>
             <p className="mt-4 text-neutral-600">
-              Tailored experiences for farmers and government officers
+              Reliable verification for better agricultural outcomes
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="p-8 border-2 border-neutral-200 hover:border-emerald-800 transition-colors">
+            <div className="p-8 border-2 border-neutral-200">
               <div className="h-12 w-12 flex items-center justify-center bg-emerald-100 mb-6">
                 <Leaf className="h-6 w-6 text-emerald-800" />
               </div>
               <h3 className="text-2xl font-semibold text-neutral-900 mb-4">
-                For Farmers
+                Verify Before Use
               </h3>
               <ul className="space-y-3 text-neutral-600">
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-                  Verify seeds before purchase
+                  Instant seed verification
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-                  Get certified seed recommendations
+                  AI-powered quality analysis
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-                  AI-powered farming guidance
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-                  Track verification history
+                  Multilingual support
                 </li>
               </ul>
             </div>
 
-            <div className="p-8 border-2 border-neutral-200 hover:border-emerald-800 transition-colors">
+            <div className="p-8 border-2 border-neutral-200">
               <div className="h-12 w-12 flex items-center justify-center bg-emerald-100 mb-6">
-                <BarChart3 className="h-6 w-6 text-emerald-800" />
+                <Shield className="h-6 w-6 text-emerald-800" />
               </div>
               <h3 className="text-2xl font-semibold text-neutral-900 mb-4">
-                For Government Officers
+                Ensure Authenticity
               </h3>
               <ul className="space-y-3 text-neutral-600">
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-                  View district-wise analytics
+                  Identify suspicious packaging
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-                  Track flagged products
+                  Protect your crop investment
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-                  Monitor verification trends
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-                  Export data reports
+                  Secure and easy to use
                 </li>
               </ul>
             </div>

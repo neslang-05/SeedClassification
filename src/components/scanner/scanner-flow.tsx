@@ -1,8 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { CameraScanner, ProcessingOverlay, PhoneAuthDrawer } from '@/components/scanner';
+import { CameraScanner, ProcessingOverlay } from '@/components/scanner';
 import { AISummaryCard } from '@/components/scanner/ai-summary-card';
 import { processSeedImageWithAI } from '@/app/actions/guest-verification';
 import type { VerificationWithAISummary } from '@/types/packet-verification';
@@ -13,11 +12,9 @@ const SCAN_DATA_KEY = 'agriverify_guest_scan';
 type ViewState = 'camera' | 'processing' | 'result';
 
 export function ScannerFlow() {
-  const router = useRouter();
   const [viewState, setViewState] = useState<ViewState>('camera');
   const [images, setImages] = useState<string[]>([]);
   const [result, setResult] = useState<VerificationWithAISummary | null>(null);
-  const [showAuthDrawer, setShowAuthDrawer] = useState(false);
 
   // Handle image capture
   const handleCapture = (capturedImages: string[]) => {
@@ -71,18 +68,6 @@ export function ScannerFlow() {
     localStorage.removeItem(SCAN_DATA_KEY);
   };
 
-  // Handle file complaint action
-  const handleFileComplaint = () => {
-    setShowAuthDrawer(true);
-  };
-
-  // Handle successful authentication
-  const handleAuthSuccess = (isNewUser: boolean) => {
-    setShowAuthDrawer(false);
-    // Navigate to complaint form with scan data preserved in localStorage
-    router.push('/farmer/complaints/new?from_scan=true');
-  };
-
   // Check for existing scan data on mount (for returning from auth flow)
   useEffect(() => {
     const storedData = localStorage.getItem(SCAN_DATA_KEY);
@@ -93,8 +78,19 @@ export function ScannerFlow() {
         if (Date.now() - parsed.timestamp < 30 * 60 * 1000) {
           setImages(parsed.images || []);
           // Validate that result has the correct structure (ui and technical properties)
-          if (parsed.result && parsed.result.ui && parsed.result.technical) {
-            setResult(parsed.result);
+            if (parsed.result && parsed.result.ui && parsed.result.technical) {
+              // Normalize legacy model_confidence stored as percentage (e.g., 97.8) to fraction (0..1)
+              try {
+                const tech = parsed.result.technical;
+                if (tech && typeof tech.model_confidence === 'number') {
+                  if (tech.model_confidence > 1) {
+                    tech.model_confidence = tech.model_confidence / 100;
+                  }
+                }
+              } catch (e) {
+                // ignore normalization errors
+              }
+              setResult(parsed.result);
             setViewState('result');
           } else {
             // Old format or invalid data, clear it
@@ -130,17 +126,8 @@ export function ScannerFlow() {
           isGuest={true}
           images={images}
           onReset={handleReset}
-          onFileComplaint={handleFileComplaint}
-          onLogin={() => router.push('/login')}
         />
       )}
-
-      {/* Auth Drawer */}
-      <PhoneAuthDrawer
-        isOpen={showAuthDrawer}
-        onClose={() => setShowAuthDrawer(false)}
-        onSuccess={handleAuthSuccess}
-      />
     </>
   );
 }

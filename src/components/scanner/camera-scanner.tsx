@@ -112,26 +112,46 @@ export function CameraScanner({
     setIsStreamReady(false);
   }, []);
 
-  // Capture photo from video stream
+  // Helper: scale+compress a canvas image to keep base64 payload small
+  const compressCanvas = (sourceWidth: number, sourceHeight: number, drawFn: (ctx: CanvasRenderingContext2D) => void, maxDim = 1200, quality = 0.8) => {
+    const canvas = canvasRef.current!;
+    const ratio = Math.min(1, maxDim / Math.max(sourceWidth, sourceHeight));
+    const w = Math.max(1, Math.round(sourceWidth * ratio));
+    const h = Math.max(1, Math.round(sourceHeight * ratio));
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.clearRect(0, 0, w, h);
+    drawFn(ctx);
+    // Iteratively reduce quality if result is too large
+    let q = quality;
+    let dataUrl = canvas.toDataURL('image/jpeg', q);
+    const maxBytes = 800 * 1024; // 800KB target
+    while (dataUrl.length > maxBytes && q > 0.4) {
+      q = Math.max(0.4, q - 0.1);
+      dataUrl = canvas.toDataURL('image/jpeg', q);
+    }
+    return dataUrl;
+  };
+
+  // Capture photo from video stream (resized & compressed)
   const capturePhoto = useCallback(() => {
     if (!videoRef.current || !canvasRef.current) return;
-    
+
     const video = videoRef.current;
-    const canvas = canvasRef.current;
-    
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    
-    ctx.drawImage(video, 0, 0);
-    const imageData = canvas.toDataURL('image/jpeg', 0.9);
-    
+
+    const imageData = compressCanvas(video.videoWidth, video.videoHeight, (ctx) => {
+      // drawImage into scaled canvas
+      ctx.drawImage(video, 0, 0, ctx.canvas.width, ctx.canvas.height);
+    }, 1200, 0.8);
+
+    if (!imageData) return;
+
     const updatedImages = [...images, imageData];
     setImages(updatedImages);
     setPendingImages(updatedImages);
-    
+
     // Close camera after capture if at max
     if (updatedImages.length >= maxImages) {
       stopCamera();
@@ -161,20 +181,40 @@ export function CameraScanner({
     let processedCount = 0;
     const newImages: string[] = [];
 
-    filesToProcess.forEach(file => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        newImages.push(reader.result as string);
-        processedCount++;
-        
-        if (processedCount === filesToProcess.length) {
-          const updatedImages = [...images, ...newImages];
-          setImages(updatedImages);
-          setPendingImages(updatedImages);
-        }
-      };
-      reader.readAsDataURL(file);
-    });
+    const processFile = async (file: File) => {
+      try {
+        // createImageBitmap is faster and avoids layout thrash
+        const bitmap = await createImageBitmap(file);
+        const compressed = compressCanvas(bitmap.width, bitmap.height, (ctx) => {
+          ctx.drawImage(bitmap, 0, 0, ctx.canvas.width, ctx.canvas.height);
+        }, 1200, 0.8);
+
+        if (bitmap.close) bitmap.close();
+
+        return compressed;
+      } catch (err) {
+        // Fallback to FileReader if createImageBitmap fails
+        return await new Promise<string | null>((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result as string);
+          reader.onerror = () => resolve(null);
+          reader.readAsDataURL(file);
+        });
+      }
+    };
+
+    (async () => {
+      const results: (string | null)[] = [];
+      for (const file of filesToProcess) {
+        const r = await processFile(file);
+        results.push(r);
+      }
+
+      const valid = results.filter(Boolean) as string[];
+      const updatedImages = [...images, ...valid];
+      setImages(updatedImages);
+      setPendingImages(updatedImages);
+    })();
 
     // Reset input
     e.target.value = '';

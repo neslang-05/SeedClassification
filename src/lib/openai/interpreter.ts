@@ -115,27 +115,41 @@ Example output for non-seed image:
     `;
 
     try {
-      const response = await this.client.chat.completions.create({
-        model: this.deployment, // Uses 'gpt-5-mini'
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { 
-            role: 'user', 
-            content: [
-              { type: 'text', text: "Here is the image of the seeds. Analyze it combined with the technical data provided." },
-              { type: 'image_url', image_url: { url: base64Image } }
-            ]
-          }
-        ],
-        response_format: { type: "json_object" },
-        temperature: 0.5, // Low temperature for consistency
-        max_tokens: 200
-      });
+      const timeoutMs = Number(process.env.AZURE_OPENAI_TIMEOUT_MS) || 5000;
 
-      const content = response.choices[0].message.content;
+      const call = async () => {
+        return await this.client.chat.completions.create({
+          model: this.deployment, // Uses 'gpt-5-mini'
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { 
+              role: 'user', 
+              content: [
+                { type: 'text', text: "Here is the image of the seeds. Analyze it combined with the technical data provided." },
+                { type: 'image_url', image_url: { url: base64Image } }
+              ]
+            }
+          ],
+          response_format: { type: "json_object" },
+          temperature: 0.5, // Low temperature for consistency
+          max_tokens: 200
+        });
+      };
+
+      const response = await Promise.race([
+        call(),
+        new Promise<any>((_, reject) => setTimeout(() => reject(new Error('OpenAI request timed out')), timeoutMs))
+      ]);
+
+      const content = response?.choices?.[0]?.message?.content;
       if (!content) throw new Error("No content from OpenAI");
 
-      return JSON.parse(content) as SimplifiedAnalysis;
+      // content may already be a JS object or a JSON string
+      if (typeof content === 'object') {
+        return content as SimplifiedAnalysis;
+      }
+
+      return JSON.parse(String(content)) as SimplifiedAnalysis;
 
     } catch (error) {
       console.error("OpenAI Interpretation Failed:", error);
